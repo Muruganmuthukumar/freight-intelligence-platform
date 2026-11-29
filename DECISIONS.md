@@ -22,3 +22,19 @@ This document records the architectural, technical, and operational decisions ma
 ### Step 3: Drizzle ORM & WebSocket Pool Setup
 - **Decision:** Installed `drizzle-orm` and configured connection pooling via `@neondatabase/serverless` using WebSockets (`Pool` with `neonConfig.webSocketConstructor = ws`). Configured `drizzle-kit` with PostgreSQL dialect in `drizzle.config.ts`.
 - **Rationale:** Standard stateless HTTP queries (`neon()`) cannot maintain transaction-scoped state. WebSockets establish persistent sessions required for `db.transaction(...)` and PostgreSQL's `SET LOCAL app.current_org_id`, which enforces multi-tenant Row-Level Security (RLS) without cross-request state leakage.
+
+---
+
+### Step 4: Organizations & Users Schema (Tenant Boundaries & Cascades)
+- **Decision:** Declared `organizations` and `users` tables in Drizzle with UUIDv4 primary keys (`defaultRandom()`), strict PostgreSQL enums (`org_type: customer | platform`, `user_role: admin | customer`), and `timestamptz` for all timestamps. Foreign key `users.org_id` references `organizations.id` with `onDelete: "cascade"`.
+- **Rationale & Concepts:**
+  - **Timestamps & Timezones:** Storing as `timestamp with time zone` (`timestamptz`) ensures Postgres normalizes and stores all times internally in UTC. The physical location of the server (Vercel US/EU), the database (Neon Singapore), or the user (India IST) does not corrupt the timestamp. The frontend can cleanly convert the stored UTC time to the user's local timezone.
+  - **Foreign Key Actions (Referential Integrity):**
+    - `onDelete: "cascade"`: When a parent organization is deleted, all associated child rows (users, and later shipments/quotes) are automatically cleaned up, avoiding orphaned records.
+    - `onUpdate: "restrict"`: Rejects changes to the parent key if children exist. With immutable UUID primary keys, updates to primary keys are virtually non-existent, making `onDelete` the primary policy of importance.
+    - Reference behavior comparison:
+      - `CASCADE`: Deletes/updates child rows automatically.
+      - `RESTRICT`: Immediately throws an error preventing parent deletion/update if children exist.
+      - `SET NULL`: Sets child foreign key to `NULL` (requires nullable column).
+      - `SET DEFAULT`: Sets child foreign key to column default.
+      - `NO ACTION`: Similar to `RESTRICT`, but deferred check allowed until end of transaction.
