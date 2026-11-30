@@ -38,3 +38,17 @@ This document records the architectural, technical, and operational decisions ma
       - `SET NULL`: Sets child foreign key to `NULL` (requires nullable column).
       - `SET DEFAULT`: Sets child foreign key to column default.
       - `NO ACTION`: Similar to `RESTRICT`, but deferred check allowed until end of transaction.
+
+---
+
+### Step 5: Reference & Master Data Schema (Locations, Routes, Fleet Master)
+- **Decision:** Declared `locations`, `routes`, `vehicle_types`, `goods_categories`, and `vehicles` in Drizzle schema.
+- **Rationale & Concepts:**
+  - **Composite Unique Constraints (`uniqueIndex` across multiple columns):**
+    - A single-column unique constraint ensures values in one column never repeat (e.g. `email`).
+    - A **composite unique constraint** on `(origin_id, destination_id)` ensures that a *combination* of two columns is unique. Sivakasi can appear many times as an origin, and Chennai can appear many times as a destination, but the pair `(Sivakasi -> Chennai)` can only exist **once**. This prevents duplicate route definitions in the system.
+  - **The Drizzle `(table) => [...]` Callback:**
+    - In Drizzle, table-level constraints (composite indexes, multi-column uniqueness, foreign key sets) cannot be declared inline on a single column. The second argument to `pgTable` receives the `table` instance so you can reference multiple columns at once: `uniqueIndex("...").on(table.originId, table.destinationId)`.
+  - **Why PostgreSQL `numeric` / `decimal` Returns Strings in JavaScript:**
+    - JavaScript represents all numbers as 64-bit floating point numbers (IEEE 754). This causes classic precision loss (e.g., `0.1 + 0.2 === 0.30000000000000004`).
+    - Postgres's `numeric` type can store numbers with virtually unlimited precision (up to 1,000 digits). To protect you from accidental rounding errors in financial/geographic calculations, database drivers return `numeric` as a **string** (`"12.5"`). You convert it to a number with `Number(...)` or `parseFloat(...)` only when you explicitly choose to do so in application code.
