@@ -52,3 +52,13 @@ This document records the architectural, technical, and operational decisions ma
   - **Why PostgreSQL `numeric` / `decimal` Returns Strings in JavaScript:**
     - JavaScript represents all numbers as 64-bit floating point numbers (IEEE 754). This causes classic precision loss (e.g., `0.1 + 0.2 === 0.30000000000000004`).
     - Postgres's `numeric` type can store numbers with virtually unlimited precision (up to 1,000 digits). To protect you from accidental rounding errors in financial/geographic calculations, database drivers return `numeric` as a **string** (`"12.5"`). You convert it to a number with `Number(...)` or `parseFloat(...)` only when you explicitly choose to do so in application code.
+
+---
+
+### Step 7 (Pre-Push Notes): Migrations Strategy & Enum Trade-offs
+- **Schema Sync Strategy (`push` vs. `generate` + `migrate`):**
+  - Use `drizzle-kit push` during **initial development and prototyping** when iterating rapidly on an empty or synthetic-seed database (computes diff and applies SQL directly).
+  - Switch to `drizzle-kit generate` + `drizzle-kit migrate` once **real user data or production deployments** exist, so every schema change is tracked as an immutable, reviewable `.sql` migration file in Git.
+- **PostgreSQL Enums vs. Reference Tables:**
+  - Adding a new enum or appending a new value (`ALTER TYPE ... ADD VALUE`) is straightforward.
+  - Renaming or removing an existing enum value in PostgreSQL is disruptive once rows use it. Therefore, stable workflow states (`shipment_status`, `user_role`) use `pgEnum`, while expandable business catalogs (`vehicle_types`, `goods_categories`) are modeled as reference tables.

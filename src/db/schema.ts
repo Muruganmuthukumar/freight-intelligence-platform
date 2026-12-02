@@ -13,22 +13,22 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-const orgTypeEnum = pgEnum("org_type", ["customer", "platform"]);
-const userRoleEnum = pgEnum("user_role", ["admin", "customer"]);
-const hubTypeEnum = pgEnum("hub_type", ["origin_hub", "port", "metro"]);
-const bodyTypeEnum = pgEnum("body_type", ["open", "closed", "container"]);
-const vehicleStatusEnum = pgEnum("vehicle_status", [
+export const orgTypeEnum = pgEnum("org_type", ["customer", "platform"]);
+export const userRoleEnum = pgEnum("user_role", ["admin", "customer"]);
+export const hubTypeEnum = pgEnum("hub_type", ["origin_hub", "port", "metro"]);
+export const bodyTypeEnum = pgEnum("body_type", ["open", "closed", "container"]);
+export const vehicleStatusEnum = pgEnum("vehicle_status", [
   "available",
   "booked",
   "maintenance",
 ]);
-const quoteStatusEnum = pgEnum("quote_status", [
+export const quoteStatusEnum = pgEnum("quote_status", [
   "draft",
   "sent",
   "accepted",
   "expired",
 ]);
-const shipmentStatusEnum = pgEnum("shipment_status", [
+export const shipmentStatusEnum = pgEnum("shipment_status", [
   "booked",
   "dispatched",
   "in_transit",
@@ -36,19 +36,19 @@ const shipmentStatusEnum = pgEnum("shipment_status", [
   "delivered",
   "cancelled",
 ]);
-const eventTypeEnum = pgEnum("event_type", [
+export const eventTypeEnum = pgEnum("event_type", [
   "booked",
   "picked_up",
   "checkpoint",
   "delay",
   "delivered",
 ]);
-const aiQueryTypeEnum = pgEnum("ai_query_type", [
+export const aiQueryTypeEnum = pgEnum("ai_query_type", [
   "assistant_chat",
   "analyst_sql",
   "shipment_extraction",
 ]);
-const aiQueryStatusEnum = pgEnum("ai_query_status", [
+export const aiQueryStatusEnum = pgEnum("ai_query_status", [
   "success",
   "refusal",
   "validation_failed",
