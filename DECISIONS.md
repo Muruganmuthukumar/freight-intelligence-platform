@@ -62,3 +62,10 @@ This document records the architectural, technical, and operational decisions ma
 - **PostgreSQL Enums vs. Reference Tables:**
   - Adding a new enum or appending a new value (`ALTER TYPE ... ADD VALUE`) is straightforward.
   - Renaming or removing an existing enum value in PostgreSQL is disruptive once rows use it. Therefore, stable workflow states (`shipment_status`, `user_role`) use `pgEnum`, while expandable business catalogs (`vehicle_types`, `goods_categories`) are modeled as reference tables.
+
+---
+
+### Planned Feature Note (Revisit in M4 / M5): Human-in-the-Loop (HITL) Approval Flow
+- **Idea to Revisit:** Add a lightweight **Human-in-the-Loop (HITL) approval step** in **M4 / M5** (for example: having the AI propose a shipment draft or vehicle dispatch recommendation while requiring an explicit human click/confirmation by the Customer or Admin before committing the write to PostgreSQL, logged in `audit_logs` / `ai_query_logs`).
+- **Scope Guardrail:** Deferred until **M4 / M5** so M1–M3 stay strictly on schedule. Do not implement early; bring this up once M4/M5 begins so it can be layered cleanly without bloating MVP scope.
+- **Interview Value:** Demonstrates AI safety and guardrail patterns (human confirmation before state-changing AI actions) requested in Full-Stack AI / AI Application Engineer roles.
