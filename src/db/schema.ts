@@ -235,6 +235,8 @@ export const shipments = pgTable(
   ],
 );
 
+// create shipments and its events
+
 export const shipmentEvents = pgTable(
   "shipment_events",
   {

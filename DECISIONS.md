@@ -69,3 +69,27 @@ This document records the architectural, technical, and operational decisions ma
 - **Idea to Revisit:** Add a lightweight **Human-in-the-Loop (HITL) approval step** in **M4 / M5** (for example: having the AI propose a shipment draft or vehicle dispatch recommendation while requiring an explicit human click/confirmation by the Customer or Admin before committing the write to PostgreSQL, logged in `audit_logs` / `ai_query_logs`).
 - **Scope Guardrail:** Deferred until **M4 / M5** so M1–M3 stay strictly on schedule. Do not implement early; bring this up once M4/M5 begins so it can be layered cleanly without bloating MVP scope.
 - **Interview Value:** Demonstrates AI safety and guardrail patterns (human confirmation before state-changing AI actions) requested in Full-Stack AI / AI Application Engineer roles.
+
+---
+
+### Step 6: Transactional & Observability Schema (`quotes`, `shipments`, `shipment_events`, `audit_logs`, `ai_query_logs`)
+- **Decision:** Completed the 12-table PostgreSQL schema with composite non-unique date indexes on `shipments(planned_pickup_date, planned_delivery_date)` for overlap availability queries, and relied on Drizzle `$inferSelect` / `$inferInsert` type inference instead of maintaining duplicate manual TypeScript interfaces.
+- **Rationale:** Separating `date` (planned pickup/delivery calendar dates) from `timestamptz` (exact milestone timestamps) keeps date-overlap availability queries clean, while `audit_logs` and `ai_query_logs` establish admin accountability and LLM observability from day one.
+
+---
+
+### Step 7: Schema Push to Neon
+- **Decision:** Pushed all 12 tables and 10 exported `pgEnum` types to Neon via `drizzle-kit push` using `pg` as the local CLI driver and public DNS (`8.8.8.8` / `1.1.1.1`) to bypass ISP DNS refusal on `.c-5.ap-southeast-1.aws.neon.tech`.
+- **Rationale:** `drizzle-kit` requires `export` on every `pgEnum` to emit `CREATE TYPE` statements and uses `pg` over TCP for reliable CLI introspection, while the Next.js runtime continues using `@neondatabase/serverless` WebSocket pooling.
+
+---
+
+### Step 8: Deterministic Reference Data Seeding
+- **Decision:** Built `src/db/seed-utils.ts` (Mulberry32 PRNG) and `src/db/seed.ts` inside a single atomic `db.transaction` with `pool.end()` cleanup, seeding 8 corridor hubs, 30 bidirectional routes, 7 vehicle types, and 6 goods categories (`isHazmat: true` for chemicals and fireworks).
+- **Rationale:** Wrapping all inserts and `TRUNCATE` in one transaction ensures atomic rollback on failure, and loading `.env.local` via `tsx --env-file=.env.local` avoids ESM import hoisting issues.
+
+---
+
+### Step 9–10: Full Mock Dataset & Verification
+- **Decision:** Seeded 21 organizations (20 customers + 1 platform), 42 users, 60 vehicles, 5,000 quotes, 3,750 non-overlapping shipments, and delay events in 500-row batches using Mulberry32 (`SEED = 20261127`) and a fixed base date (`2026-12-01`), then verified all row counts and foreign-key links in Neon SQL Editor.
+- **Rationale:** Batching in 500-row chunks avoids PostgreSQL's 65,535 bind-parameter wire limit and keeps seeding fast over WebSockets; deterministic seeding ensures repeatable test and evaluation runs.
