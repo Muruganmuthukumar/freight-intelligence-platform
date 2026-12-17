@@ -491,7 +491,7 @@ export async function main() {
         platformOrganization,
       ];
 
-      console.log("Seeded organizations:", organizationRows);
+      // console.log("Seeded organizations:", organizationRows);
 
       const customerUserRows = await tx
         .insert(users)
@@ -548,15 +548,15 @@ export async function main() {
 
       const userRows = [...customerUserRows, ...adminUserRows];
 
-      console.log(
-        "Seeded users:",
-        userRows.map(({ id, name, email, role }) => ({
-          id,
-          name,
-          email,
-          role,
-        })),
-      );
+      // console.log(
+      //   "Seeded users:",
+      //   userRows.map(({ id, name, email, role }) => ({
+      //     id,
+      //     name,
+      //     email,
+      //     role,
+      //   })),
+      // );
 
       const hubNames = [...locationIds.keys()];
       const vehicleTypeNames = [...vehicleTypeIdMap.keys()];
@@ -592,7 +592,7 @@ export async function main() {
           currentLocationId: vehicles.currentLocationId,
         });
 
-      console.log("Seeded vehicles:", vehicleRowsInserted);
+      // console.log("Seeded vehicles:", vehicleRowsInserted);
 
       const toUtcDay = (date: Date): Date =>
         new Date(
@@ -884,9 +884,9 @@ export async function main() {
           .where(inArray(vehicles.id, activeVehicleIds));
       }
 
-      console.log(
-        `Seeded ${quoteRows.length} quotes, ${shipmentRows.length} shipments, and ${shipmentEventRows.length} delay events.`,
-      );
+      // console.log(
+      //   `Seeded ${quoteRows.length} quotes, ${shipmentRows.length} shipments, and ${shipmentEventRows.length} delay events.`,
+      // );
     });
   } finally {
     await pool.end();
